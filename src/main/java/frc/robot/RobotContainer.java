@@ -159,7 +159,7 @@ driverXbox2.povUp()
         
 
     // Optional manual intake pivot
-    driverXbox2.a().whileTrue(
+    /*   driverXbox2.a().whileTrue(
         Commands.startEnd(
             intakeSubsystem::movePivotDown,
             intakeSubsystem::stopPivot,
@@ -170,7 +170,7 @@ driverXbox2.povUp()
             intakeSubsystem::movePivotUp,
             intakeSubsystem::stopPivot,
             intakeSubsystem));
-
+*/
     driverXbox2.x().onTrue(Commands.runOnce(hopperSubsystem::extend, hopperSubsystem));
     driverXbox2.b().onTrue(Commands.runOnce(hopperSubsystem::retract, hopperSubsystem));
   }

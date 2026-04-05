@@ -22,21 +22,24 @@ import frc.robot.Constants;
 
 public class OuttakeSubsystem extends SubsystemBase
 {
-  private final TalonFX krakenMotor =
-      new TalonFX(Constants.OuttakeConstants.KRAKEN_MOTOR_ID);
+  //private final TalonFX krakenMotor =
+      //new TalonFX(Constants.OuttakeConstants.KRAKEN_MOTOR_ID);
 
-  private final SparkMax neoMotor =
+  private final SparkMax lowerNeoMotor =
       new SparkMax(Constants.OuttakeConstants.NEO_MOTOR_ID, MotorType.kBrushless);
+
+  private final SparkMax upperNeoMotor =
+      new SparkMax(Constants.OuttakeConstants.NEO_MOTOR_ID2, MotorType.kBrushless);
 
   private final VelocityVoltage velocityRequest = new VelocityVoltage(0);
 
   public OuttakeSubsystem()
   {
-    configureKraken();
-    configureNeo();
+    configureNeo1();
+    configureNeo2();
   }
 
-  private void configureKraken()
+  /*private void configureKraken()
   {
     TalonFXConfiguration config = new TalonFXConfiguration();
 
@@ -56,9 +59,9 @@ public class OuttakeSubsystem extends SubsystemBase
         .withKV(Constants.OuttakeConstants.kV);
 
     krakenMotor.getConfigurator().apply(config);
-  }
+  }*/
 
-  private void configureNeo()
+  private void configureNeo1()
   {
     SparkMaxConfig config = new SparkMaxConfig();
 
@@ -67,57 +70,49 @@ public class OuttakeSubsystem extends SubsystemBase
         .inverted(Constants.OuttakeConstants.NEO_INVERTED)
         .smartCurrentLimit(Constants.OuttakeConstants.NEO_CURRENT_LIMIT);
 
-    neoMotor.configure(
+    lowerNeoMotor.configure(
         config,
         ResetMode.kResetSafeParameters,
         PersistMode.kPersistParameters);
   }
 
-  public void setShooter(double rpm, double neoSpeed)
+  private void configureNeo2()
+  {
+    SparkMaxConfig config = new SparkMaxConfig();
+
+    config
+        .idleMode(IdleMode.kCoast)
+        .inverted(Constants.OuttakeConstants.NEO_INVERTED2)
+        .smartCurrentLimit(Constants.OuttakeConstants.NEO_CURRENT_LIMIT);
+
+    upperNeoMotor.configure(
+        config,
+        ResetMode.kResetSafeParameters,
+        PersistMode.kPersistParameters);
+  }
+
+  public void setShooter(double neoSpeed2, double neoSpeed)
   {
     // Kraken RPM (converted to RPS)
-    double rps = rpm / 60.0;
-    krakenMotor.setControl(velocityRequest.withVelocity(rps));
+   // double rps = rpm / 60.0;
+    //krakenMotor.setControl(velocityRequest.withVelocity(rps));
 
     // NEO simple percent output
-    neoMotor.set(neoSpeed);
-  }
-
-  public void low()
-  {
-    setShooter(
-        Constants.OuttakeConstants.LOW_RPM,
-        Constants.OuttakeConstants.LOW_SPEED);
-  }
-
-  public void medium()
-  {
-    setShooter(
-        Constants.OuttakeConstants.MEDIUM_RPM,
-        Constants.OuttakeConstants.MEDIUM_SPEED);
+    lowerNeoMotor.set(neoSpeed);
+    upperNeoMotor.set(neoSpeed2);
   }
 
   public void high()
   {
     setShooter(
-        Constants.OuttakeConstants.HIGH_RPM,
-        Constants.OuttakeConstants.HIGH_SPEED);
+        Constants.OuttakeConstants.LOWER_NEO_SPEED,
+        Constants.OuttakeConstants.UPPER_NEO_SPEED);
   }
 
   public void stop()
   {
-    krakenMotor.stopMotor();
-    neoMotor.stopMotor();
-  }
-
-  public Command lowCommand()
-  {
-    return runOnce(this::low);
-  }
-
-  public Command mediumCommand()
-  {
-    return runOnce(this::medium);
+    lowerNeoMotor.stopMotor();
+    upperNeoMotor.stopMotor();
   }
 
   public Command highCommand()

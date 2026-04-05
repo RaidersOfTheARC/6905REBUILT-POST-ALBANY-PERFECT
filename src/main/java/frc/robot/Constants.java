@@ -46,17 +46,19 @@ public final class Constants
 
     public static final double DEPLOY_TIME_SECONDS = 0.5;
 
-    public static final double INTAKE_SPEED = 0.8;
+    public static final double INTAKE_SPEED = -0.8;
   }
   public static final class OuttakeConstants
   {
-    public static final int KRAKEN_MOTOR_ID = 13;
+    //public static final int KRAKEN_MOTOR_ID = 13;
     public static final int NEO_MOTOR_ID = 11;
+    public static final int NEO_MOTOR_ID2 = 16;
 
-    public static final boolean KRAKEN_INVERTED = false;
-    public static final boolean NEO_INVERTED = false;
+    //public static final boolean KRAKEN_INVERTED = false;
+    public static final boolean NEO_INVERTED = true;
+    public static final boolean NEO_INVERTED2 = true;
 
-    public static final int KRAKEN_CURRENT_LIMIT = 60;
+    //public static final int KRAKEN_CURRENT_LIMIT = 60;
     public static final int NEO_CURRENT_LIMIT = 40;
 
     // Kraken RPM targets
@@ -65,9 +67,8 @@ public final class Constants
     public static final double HIGH_RPM = 6000.0;
 
     // NEO open-loop speeds
-    public static final double LOW_SPEED = 0.20;
-    public static final double MEDIUM_SPEED = 0.35;
-    public static final double HIGH_SPEED = 0.3;
+    public static final double LOWER_NEO_SPEED = 0.3;
+    public static final double UPPER_NEO_SPEED = 1.0;
 
     // Basic feedforward for Kraken
     public static final double kV = 0.12;
