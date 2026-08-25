@@ -46,8 +46,8 @@ public class RobotContainer
   SwerveInputStream driveAngularVelocity =
       SwerveInputStream.of(
               drivebase.getSwerveDrive(),
-              () -> driverXbox.getLeftY() * 0.85,
-              () -> driverXbox.getLeftX() * 0.85)
+              () -> driverXbox.getLeftY() * 0.9,
+              () -> driverXbox.getLeftX() * 0.9)
           .withControllerRotationAxis(() -> {
             double stickX = driverXbox.getRightX() * -1;
 
@@ -83,36 +83,40 @@ public class RobotContainer
     DriverStation.silenceJoystickConnectionWarning(true);
 
     NamedCommands.registerCommand("RunShooterHigh",
-        Commands.sequence(
-            Commands.runOnce(outtakeSubsystem::high, outtakeSubsystem),
-            Commands.runOnce(hopperSubsystem::startOscillating, hopperSubsystem)));
+      Commands.parallel(
+          Commands.runOnce(outtakeSubsystem::RunShooterHigh, outtakeSubsystem),
+          Commands.runOnce(transferSubsystem::runTransfer, transferSubsystem)
+      ));
 
     NamedCommands.registerCommand("StopShooter",
-        Commands.sequence(
-            Commands.runOnce(outtakeSubsystem::stop, outtakeSubsystem),
-            Commands.runOnce(hopperSubsystem::stopOscillating, hopperSubsystem)));
+        Commands.runOnce(outtakeSubsystem::stop, outtakeSubsystem));
+    
+    NamedCommands.registerCommand("StopTransfer", 
+        Commands.runOnce(transferSubsystem::stopTransfer, transferSubsystem));
 
-    NamedCommands.registerCommand("ExtendHopper",
-        Commands.runOnce(hopperSubsystem::extend, hopperSubsystem));
+    //NamedCommands.registerCommand("ExtendHopper",
+        //Commands.runOnce(hopperSubsystem::extend, hopperSubsystem));
 
     NamedCommands.registerCommand("DropIntake",
         Commands.runOnce(intakeSubsystem::movePivotDown, intakeSubsystem));
-  
 
     NamedCommands.registerCommand("PickupIntake",
         Commands.runOnce(intakeSubsystem::movePivotUp, intakeSubsystem));
-    
+
     NamedCommands.registerCommand("RunIntake",
         Commands.runOnce(intakeSubsystem::runRoller, intakeSubsystem));
-    
+
     NamedCommands.registerCommand("StopIntake",
         Commands.runOnce(intakeSubsystem::stopRoller, intakeSubsystem));
-         
+      
+    NamedCommands.registerCommand("StopAll",
+      Commands.parallel(
+          Commands.runOnce(intakeSubsystem::stopRoller, intakeSubsystem),
+          Commands.runOnce(transferSubsystem::stopTransfer, transferSubsystem),
+          Commands.runOnce(outtakeSubsystem::stop, outtakeSubsystem)
+      ));
+        ;
     autoChooser = AutoBuilder.buildAutoChooser();
-    // autoChooser.addOpti on("Taxi", new PathPlannerAuto("Taxi"));
-    // autoChooser.addOption("R2", new PathPlannerAuto("R2"));
-    //autoChooser.addOption("Nothing", Commands.none());
-
     SmartDashboard.putData("Auto Chooser", autoChooser);
   }
 
@@ -126,51 +130,37 @@ public class RobotContainer
     driverXbox.x().onTrue(Commands.runOnce(drivebase::lock, drivebase));
     driverXbox.b().onTrue(drivebase.centerModulesCommand());
 
-    // Shooter speed selection + hopper oscillation + transfer
+    // Shooter control
     driverXbox2.povUp()
-    .whileTrue(new RunCommand(() -> outtakeSubsystem.high(), outtakeSubsystem))
-    .onFalse(new InstantCommand(() -> outtakeSubsystem.stop(), outtakeSubsystem));
+        .whileTrue(new RunCommand(outtakeSubsystem::RunShooterHigh, outtakeSubsystem));
+    driverXbox2.povUp()
+        .onFalse(new RunCommand(outtakeSubsystem::stop, outtakeSubsystem));
+    
+    driverXbox2.povUp()
+        .whileTrue(new RunCommand(transferSubsystem::runTransfer, transferSubsystem));
 
-driverXbox2.povUp()
-    .whileTrue(new RunCommand(() -> transferSubsystem.runSlow(), transferSubsystem))
-    .onFalse(new InstantCommand(() -> transferSubsystem.stopTransfer(), transferSubsystem));
+    driverXbox2.povUp()
+        .onFalse(new RunCommand(transferSubsystem::stopTransfer, transferSubsystem));
 
-     // Stop shooter and stop hopper motion
-    driverXbox2.povLeft().onTrue(
-        Commands.sequence(
-            Commands.runOnce(outtakeSubsystem::stop, outtakeSubsystem)
-            //Commands.runOnce(hopperSubsystem::stopOscillating, hopperSubsystem),
-            //Commands.runOnce(transferSubsystem::stopTransfer, transferSubsystem)
-            ));
+    //driverXbox2.povDown()
+        //.onTrue(new InstantCommand(outtakeSubsystem::stop, outtakeSubsystem));
+
+    //driverXbox2.povDown()
+        //.onTrue(new InstantCommand(transferSubsystem::stopTransfer, transferSubsystem));
 
     // Optional manual intake roller
     driverXbox2.a()
-    .whileTrue(new RunCommand(() -> intakeSubsystem.runRoller(), intakeSubsystem))
-    .onFalse(new InstantCommand(() -> intakeSubsystem.stopRoller(), intakeSubsystem));
-          
-        
+        .whileTrue(new RunCommand(intakeSubsystem::runRoller, intakeSubsystem))
+        .onFalse(new InstantCommand(intakeSubsystem::stopRoller, intakeSubsystem));
+
     driverXbox2.leftBumper()
-    .whileTrue(new RunCommand(() -> intakeSubsystem.movePivotUp(), intakeSubsystem))
-    .onFalse(new RunCommand(() -> intakeSubsystem.stopPivot(), intakeSubsystem));
+        .whileTrue(new RunCommand(intakeSubsystem::movePivotUp, intakeSubsystem))
+        .onFalse(new InstantCommand(intakeSubsystem::stopPivot, intakeSubsystem));
 
-    //driverXbox2.rightBumper()
-    //.whileTrue(new RunCommand(() -> intakeSubsystem.holdAt90(), intakeSubsystem))
-    //.onFalse(new InstantCommand(() -> intakeSubsystem.releaseHold(), intakeSubsystem));
-        
+    driverXbox2.rightBumper()
+        .whileTrue(new RunCommand(intakeSubsystem::movePivotDown, intakeSubsystem))
+        .onFalse(new InstantCommand(intakeSubsystem::stopPivot, intakeSubsystem));
 
-    // Optional manual intake pivot
-    /*   driverXbox2.a().whileTrue(
-        Commands.startEnd(
-            intakeSubsystem::movePivotDown,
-            intakeSubsystem::stopPivot,
-            intakeSubsystem));
-
-    driverXbox2.y().whileTrue(
-        Commands.startEnd(
-            intakeSubsystem::movePivotUp,
-            intakeSubsystem::stopPivot,
-            intakeSubsystem));
-*/
     driverXbox2.x().onTrue(Commands.runOnce(hopperSubsystem::extend, hopperSubsystem));
     driverXbox2.b().onTrue(Commands.runOnce(hopperSubsystem::retract, hopperSubsystem));
   }
@@ -199,7 +189,7 @@ driverXbox2.povUp()
 
   public void extendHopper()
   {
-    //hopperSubsystem.extend();
+    // hopperSubsystem.extend();
   }
 
   public Command getAutoStartupCommand()

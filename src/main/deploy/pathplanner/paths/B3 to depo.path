@@ -1,0 +1,54 @@
+{
+  "version": "2025.0",
+  "waypoints": [
+    {
+      "anchor": {
+        "x": 3.3021136363636363,
+        "y": 3.261988636363636
+      },
+      "prevControl": null,
+      "nextControl": {
+        "x": 1.3438181818181814,
+        "y": 1.386147727272728
+      },
+      "isLocked": false,
+      "linkedName": "end 1"
+    },
+    {
+      "anchor": {
+        "x": 0.932,
+        "y": 5.942
+      },
+      "prevControl": {
+        "x": -0.9122727272727277,
+        "y": 3.663954545454546
+      },
+      "nextControl": null,
+      "isLocked": false,
+      "linkedName": "Depo"
+    }
+  ],
+  "rotationTargets": [],
+  "constraintZones": [],
+  "pointTowardsZones": [],
+  "eventMarkers": [],
+  "globalConstraints": {
+    "maxVelocity": 3.0,
+    "maxAcceleration": 3.0,
+    "maxAngularVelocity": 540.0,
+    "maxAngularAcceleration": 720.0,
+    "nominalVoltage": 12.0,
+    "unlimited": false
+  },
+  "goalEndState": {
+    "velocity": 0,
+    "rotation": 0.0
+  },
+  "reversed": false,
+  "folder": "B3",
+  "idealStartingState": {
+    "velocity": 0,
+    "rotation": 29.4274564031898
+  },
+  "useDefaultConstraints": true
+}

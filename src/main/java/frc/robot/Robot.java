@@ -6,18 +6,18 @@ package frc.robot;
 
 import edu.wpi.first.cameraserver.CameraServer;
 import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.RobotController;
 import edu.wpi.first.wpilibj.TimedRobot;
 import edu.wpi.first.wpilibj.Timer;
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
-
-/**
- * The VM is configured to automatically run this class, and to call the functions corresponding to each mode, as
- * described in the TimedRobot documentation. If you change the name of this class or the package after creating this
- * project, you must also update the build.gradle file in the project.
- */
+import java.util.Optional;
+import edu.wpi.first.wpilibj.DriverStation.Alliance;
 public class Robot extends TimedRobot
+
 {
+  
 
   private static Robot   instance;
   private Command m_autonomousCommand;
@@ -25,9 +25,11 @@ public class Robot extends TimedRobot
   private RobotContainer m_robotContainer;
 
   private Timer disabledTimer;
+  
 
   public Robot()
   {
+    
     instance = this;
     CameraServer.startAutomaticCapture();
   }
@@ -36,141 +38,77 @@ public class Robot extends TimedRobot
   {
     return instance;
   }
+public boolean isHubActive() {
+    Optional<Alliance> alliance = DriverStation.getAlliance();
+    if (alliance.isEmpty()) return false;
 
-  /**
-   * This function is run when the robot is first started up and should be used for any initialization code.
-   */
+    if (DriverStation.isAutonomousEnabled()) return true;
+    if (!DriverStation.isTeleopEnabled()) return false;
+
+    double matchTime = DriverStation.getMatchTime();
+    if (matchTime < 0) return true; // safety
+
+    String gameData = DriverStation.getGameSpecificMessage();
+    if (gameData.isEmpty()) return true;
+
+    boolean redInactiveFirst = gameData.length() > 0 && gameData.charAt(0) == 'R';
+
+    boolean shift1Active = switch (alliance.get()) {
+        case Red -> !redInactiveFirst;
+        case Blue -> redInactiveFirst;
+    };
+
+    if (matchTime > 130) return true;
+    if (matchTime > 105) return shift1Active;
+    if (matchTime > 80)  return !shift1Active;
+    if (matchTime > 55)  return shift1Active;
+    if (matchTime > 30)  return !shift1Active;
+    return true;
+}
   @Override
   public void robotInit()
   {
-    // Instantiate our RobotContainer.  This will perform all our button bindings, and put our
-    // autonomous chooser on the dashboard.
-    m_robotContainer = new RobotContainer();
+     m_robotContainer = new RobotContainer();
+  disabledTimer = new Timer();
 
-    // Create a timer to disable motor brake a few seconds after disable.  This will let the robot stop
-    // immediately when disabled, but then also let it be pushed more 
-    disabledTimer = new Timer();
+  // Send camera stream to SmartDashboard
+  var camera = CameraServer.startAutomaticCapture(0);
+  camera.setResolution(320, 240);  // lower res = less lag on field
+  camera.setFPS(15);               // keep bandwidth reasonable
 
+  if (isSimulation())
+  {
+    DriverStation.silenceJoystickConnectionWarning(true);
+  }
     if (isSimulation())
     {
       DriverStation.silenceJoystickConnectionWarning(true);
     }
+    edu.wpi.first.cscore.MjpegServer mjpegServer = 
+      (edu.wpi.first.cscore.MjpegServer) CameraServer.getServer();
+  mjpegServer.setCompression(25);  // heavy compression
+  mjpegServer.setDefaultCompression(25);
+  mjpegServer.setFPS(15);  
   }
 
-  /**
-   * This function is called every 20 ms, no matter the mode. Use this for items like diagnostics that you want ran
-   * during disabled, autonomous, teleoperated and test.
-   *
-   * <p>This runs after the mode specific periodic functions, but before LiveWindow and
-   * SmartDashboard integrated updating.
-   */
+@Override
+public void autonomousInit()
+{
+  m_autonomousCommand = m_robotContainer.getAutonomousCommand();
+  if (m_autonomousCommand != null)
+  {
+    m_autonomousCommand.schedule();
+  }
+}
   @Override
   public void robotPeriodic()
   {
-    // Runs the Scheduler.  This is responsible for polling buttons, adding newly-scheduled
-    // commands, running already-scheduled commands, removing finished or interrupted commands,
-    // and running subsystem periodic() methods.  This must be called from the robot's periodic
-    // block in order for anything in the Command-based framework to work.
+    SmartDashboard.putBoolean("Hub Active", isHubActive());
+   SmartDashboard.putNumber("Match Time", DriverStation.getMatchTime());
     CommandScheduler.getInstance().run();
-  }
 
-  /**
-   * This function is called once each time the robot enters Disabled mode.
-   */
-  @Override
-  public void disabledInit()
-  {
-    m_robotContainer.setMotorBrake(true);
-    disabledTimer.reset();
-    disabledTimer.start();
-  }
+    // Updates battery voltage on Elastic every loop
+    SmartDashboard.putNumber("Battery Voltage", RobotController.getBatteryVoltage());
+  }}
 
-  @Override
-  public void disabledPeriodic()
-  {
-    if (disabledTimer.hasElapsed(Constants.DrivebaseConstants.WHEEL_LOCK_TIME))
-    {
-      m_robotContainer.setMotorBrake(false);
-      disabledTimer.stop();
-    }
-  }
-
-  /**
-   * This autonomous runs the autonomous command selected by your {@link RobotContainer} class.
-   */
-  @Override
-  public void autonomousInit()
-  {
-    m_robotContainer.setMotorBrake(true);
-    m_autonomousCommand = m_robotContainer.getAutonomousCommand();
-
-    // schedule the autonomous command (example)
-    if (m_autonomousCommand != null)
-    {
-      m_autonomousCommand.schedule();
-    }
-  }
-
-  /**
-   * This function is called periodically during autonomous.
-   */
-  @Override
-  public void autonomousPeriodic()
-  {
-  }
-
-  @Override
-  public void teleopInit()
-  {
-    // This makes sure that the autonomous stops running when
-    // teleop starts running. If you want the autonomous to
-    // continue until interrupted by another command, remove
-    // this line or comment it out.
-    if (m_autonomousCommand != null)
-    {
-      m_autonomousCommand.cancel();
-    } else
-    {
-      CommandScheduler.getInstance().cancelAll();
-    }
-  }
-
-  /**
-   * This function is called periodically during operator control.
-   */
-  @Override
-  public void teleopPeriodic()
-  {
-  }
-
-  @Override
-  public void testInit()
-  {
-    // Cancels all running commands at the start of test mode.
-    CommandScheduler.getInstance().cancelAll();
-  }
-
-  /**
-   * This function is called periodically during test mode.
-   */
-  @Override
-  public void testPeriodic()
-  {
-  }
-
-  /**
-   * This function is called once when the robot is first started up.
-   */
-  @Override
-  public void simulationInit()
-  {
-  }
-
-  /**
-   * This function is called periodically whilst in simulation.
-   */
-  @Override
-  public void simulationPeriodic()
-  {
-  }
-}
+  // ... rest of your file stays exactly the same
